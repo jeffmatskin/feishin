@@ -17,6 +17,7 @@ import {
     ServerType,
     Song,
 } from '/@/shared/types/domain-types';
+import { stripBlockedLinks } from '/@/shared/utils/strip-blocked-links';
 
 const getArtistList = (
     artists?: typeof ssType._response.song._type.artists,
@@ -409,7 +410,7 @@ const normalizePlaylist = (
         _serverId: server?.id || 'unknown',
         _serverType: ServerType.SUBSONIC,
         blurHash: null,
-        description: item.comment || null,
+        description: stripBlockedLinks(item.comment),
         dominantColor: null,
         duration: item.duration * 1000,
         evaluatedAt: null,

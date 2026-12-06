@@ -16,6 +16,7 @@ import {
     User,
 } from '/@/shared/types/domain-types';
 import { ServerListItem, ServerType } from '/@/shared/types/types';
+import { stripBlockedLinks } from '/@/shared/utils/strip-blocked-links';
 
 const navidromeImageIdWithCacheBust = (
     id: string,
@@ -244,7 +245,7 @@ const normalizeSong = (
         bpm: item.bpm ? item.bpm : null,
         channels: item.channels ? item.channels : null,
         codec: item.codec || null,
-        comment: item.comment ? item.comment : null,
+        comment: stripBlockedLinks(item.comment),
         compilation: item.compilation,
         container: item.suffix,
         createdAt: item.createdAt,
@@ -365,7 +366,7 @@ const normalizeAlbum = (
         _serverType: ServerType.NAVIDROME,
         albumArtistName: item.albumArtist,
         blurHash: null,
-        comment: item.comment || null,
+        comment: stripBlockedLinks(item.comment),
         createdAt: item.createdAt,
         discs: item.discs || null,
         dominantColor: item.dominantColor || null,
@@ -486,7 +487,7 @@ const normalizePlaylist = (
         _serverId: server?.id || 'unknown',
         _serverType: ServerType.NAVIDROME,
         blurHash: null,
-        description: item.comment,
+        description: stripBlockedLinks(item.comment),
         dominantColor: item.dominantColor || null,
         duration: item.duration * 1000,
         evaluatedAt: item.evaluatedAt || null,
