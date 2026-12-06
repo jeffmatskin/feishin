@@ -579,25 +579,8 @@ export function useNativeImage({
                         setState({ displaySrc: objectUrlRef.current, status: 'loaded' });
                         return;
                     }
-                    // Sync-only: a cache request that resolved to nothing usable
-                    // (miss / 5s-cap timeout) is NOT in the local cache. Never
-                    // fall through to a raw-URL download — show the "not cached"
-                    // placeholder. The degraded-ref arms the upgrade so it
-                    // repaints the instant the sweep writes this row
-                    // (THUMBNAIL_UPGRADED_EVENT); the late-adopt above still
-                    // swaps in a blob that lands after the cap.
-                    loadedRequestSignatureRef.current = requestSignature;
-                    degradedRef.current = { itemId: cacheItemId, variant: cacheVariant };
-                    if (!objectUrlRef.current) {
-                        setState({ status: 'notcached' });
-                    }
-                    logCoverResolve({
-                        id: cacheItemId,
-                        kind: 'notcached',
-                        ms: Math.round(performance.now() - coverT0),
-                        variant: cacheVariant,
-                    });
-                    return;
+                    // This fork has no local image cache: a lookup that resolved to
+                    // the raw URL (or nothing) falls through to a direct fetch below.
                 }
 
                 const init = {
