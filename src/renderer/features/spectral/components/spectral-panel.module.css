@@ -1,4 +1,4 @@
 .image {
-    border-radius: var(--theme-radius-sm);
     width: 100%;
+    border-radius: var(--theme-radius-sm);
 }
