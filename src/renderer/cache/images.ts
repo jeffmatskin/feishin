@@ -159,6 +159,11 @@ const displayTasks = new WeakSet<Promise<ResolverResult>>();
 // slow item) before latching offline. Reset on ANY response (even an error
 // status — that still proves the server is reachable).
 const IMAGE_TIMEOUT_LATCH_THRESHOLD = 12;
+
+// This fork targets a huge library (~34k tracks) where the background cover
+// sweep never finishes on a phone, so a cache miss must fetch the cover on
+// demand instead of waiting forever on a placeholder.
+const FETCH_COVERS_ON_DEMAND = true;
 let consecutiveImageTimeouts = 0;
 
 // ---------------------------------------------------------------------------
@@ -1525,7 +1530,11 @@ export const resolveThumbnail = async (
                 // network. `fullScreen` is exempt (the lazy hi-res now-playing
                 // cover is never bulk-swept, so it keeps fetching below). Cache
                 // disabled → fall through to the legacy fetch.
-                if (isLocalCacheEnabled() && resolvedVariant !== 'fullScreen') {
+                if (
+                    !FETCH_COVERS_ON_DEMAND &&
+                    isLocalCacheEnabled() &&
+                    resolvedVariant !== 'fullScreen'
+                ) {
                     recordDegradedServe(itemId, resolvedVariant, request);
                     return { blob: undefined, bytes: 0 };
                 }
