@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
     prepare:
-        if: github.repository == 'itskenny0/feishin'
+        if: github.repository == 'itskenny0/feishin' || github.repository == 'jeffmatskin/feishin'
         runs-on: ubuntu-latest
         outputs:
             tag: ${{ steps.tag.outputs.tag }}

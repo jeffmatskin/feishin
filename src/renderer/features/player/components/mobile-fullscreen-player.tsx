@@ -42,6 +42,7 @@ import {
 import { ComponentErrorBoundary } from '/@/renderer/features/shared/components/component-error-boundary';
 import { useSetFavorite } from '/@/renderer/features/shared/hooks/use-set-favorite';
 import { useSetRating } from '/@/renderer/features/shared/hooks/use-set-rating';
+import { SpectralPanel } from '/@/renderer/features/spectral/components/spectral-panel';
 import { useFastAverageColor } from '/@/renderer/hooks';
 import {
     useCurrentServer,
@@ -1091,6 +1092,20 @@ export const MobileFullscreenPlayer = () => {
                             />
                         )}
                         <MobileFullscreenVisualizerCard />
+                        {!isRadioActive && (
+                            <div
+                                style={{
+                                    background: 'rgb(20 20 28 / 92%)',
+                                    border: '1px solid rgb(255 255 255 / 14%)',
+                                    borderRadius: '12px',
+                                    color: '#fff',
+                                    margin: '0 16px calc(var(--theme-spacing-lg, 16px) * 2 + env(safe-area-inset-bottom, 0px))',
+                                    overflow: 'hidden',
+                                }}
+                            >
+                                <SpectralPanel />
+                            </div>
+                        )}
                     </>
                 )}
             </motion.div>

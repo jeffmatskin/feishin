@@ -840,6 +840,7 @@
             "showPronunciation": "Pronunciation",
             "showTranslation": "Translation",
             "related": "Related",
+            "spectral": "Spectral",
             "upNext": "Up next",
             "visualizer": "Visualizer",
             "noLyrics": "No lyrics found",
@@ -2417,5 +2418,17 @@
     "lyrics": {
         "providedBy": "Provided by {{source}}",
         "match": "\"{{name}} by {{artist}}\""
+    },
+    "spectral": {
+        "serverUrl": "Server URL",
+        "username": "Username",
+        "password": "Password",
+        "save": "Save",
+        "notConfigured": "Add your stage5 server to see spectral analysis for this track.",
+        "noPath": "This track has no file path to look up.",
+        "notFound": "No spectral analysis found for this track.",
+        "loadError": "Could not reach the stage5 server.",
+        "ribbon": "Timbre ribbon",
+        "spectrogram": "Spectrogram"
     }
 }

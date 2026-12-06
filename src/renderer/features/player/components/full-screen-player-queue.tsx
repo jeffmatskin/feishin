@@ -8,6 +8,7 @@ import styles from './full-screen-player-queue.module.css';
 import { Lyrics } from '/@/renderer/features/lyrics/lyrics';
 import { PlayQueue } from '/@/renderer/features/now-playing/components/play-queue';
 import { FullScreenSimilarSongs } from '/@/renderer/features/player/components/full-screen-similar-songs';
+import { SpectralPanel } from '/@/renderer/features/spectral/components/spectral-panel';
 import { useListSettings, usePlaybackSettings, useSettingsStore } from '/@/renderer/store';
 import {
     useFullScreenPlayerActiveTab,
@@ -34,6 +35,7 @@ const isDesktopPanelOpen = (activeTab: string, webAudio: boolean) =>
     activeTab === 'queue' ||
     activeTab === 'related' ||
     activeTab === 'lyrics' ||
+    activeTab === 'spectral' ||
     (activeTab === 'visualizer' && webAudio);
 
 const moduleContentVariants: Variants = {
@@ -95,6 +97,12 @@ const Controls = () => {
                 icon: 'microphone',
                 label: t('page.fullscreenPlayer.lyrics'),
                 onClick: () => toggleTab('lyrics'),
+            },
+            {
+                active: activeTab === 'spectral',
+                icon: 'sparkles',
+                label: t('page.fullscreenPlayer.spectral'),
+                onClick: () => toggleTab('spectral'),
             },
         ];
 
@@ -192,6 +200,17 @@ export const FullScreenPlayerQueue = () => {
                         variants={moduleContentVariants}
                     >
                         <Lyrics fadeOutNoLyricsMessage={false} />
+                    </motion.div>
+                ) : activeTab === 'spectral' ? (
+                    <motion.div
+                        animate="animate"
+                        className={styles.moduleContent}
+                        exit="exit"
+                        initial="initial"
+                        key="spectral"
+                        variants={moduleContentVariants}
+                    >
+                        <SpectralPanel />
                     </motion.div>
                 ) : activeTab === 'visualizer' && webAudio ? (
                     <motion.div
