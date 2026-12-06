@@ -17,6 +17,7 @@ import { EmptyState } from '/@/renderer/features/shared/components/empty-state';
 import { ListTableSkeleton } from '/@/renderer/features/shared/components/list-skeleton';
 import { ListWithSidebarContainer } from '/@/renderer/features/shared/components/list-with-sidebar-container';
 import { FILTER_KEYS } from '/@/renderer/features/shared/utils';
+import { useIsMobileShell } from '/@/renderer/hooks/use-breakpoint';
 import { useCurrentServerId, useListSettings, usePlayerSong } from '/@/renderer/store';
 import { Folder, LibraryItem, Song, SongListSort, SortOrder } from '/@/shared/types/domain-types';
 import { ItemListKey, ListDisplayType, Play } from '/@/shared/types/types';
@@ -130,39 +131,40 @@ export const FolderListView = ({ folderQuery }: FolderListViewProps) => {
 
     const player = usePlayer();
 
+    const isMobileShell = useIsMobileShell();
+
     const overrideControls = useMemo(() => {
-        return {
-            onDoubleClick: ({ internalState, item, meta }: DefaultItemControlProps) => {
-                if (!item) {
-                    return;
-                }
+        const open = ({ internalState, item, meta }: DefaultItemControlProps) => {
+            if (!item) {
+                return;
+            }
 
-                if ((item as unknown as Folder)._itemType === LibraryItem.FOLDER) {
-                    const folder = item as unknown as Folder;
-                    return navigateToFolder(folder.id, folder.name, folder.path);
-                }
+            if ((item as unknown as Folder)._itemType === LibraryItem.FOLDER) {
+                const folder = item as unknown as Folder;
+                return navigateToFolder(folder.id, folder.name, folder.path);
+            }
 
-                const playType = (meta?.playType as Play) || Play.NOW;
+            const playType = (meta?.playType as Play) || Play.NOW;
 
-                const data = internalState?.getData();
-                if (!data) {
-                    return;
-                }
+            const data = internalState?.getData();
+            if (!data) {
+                return;
+            }
 
-                const validSongs = data.filter((d): d is Song => {
-                    return (
-                        (d as unknown as { _itemType: LibraryItem })._itemType === LibraryItem.SONG
-                    );
-                }) as Song[];
+            const validSongs = data.filter((d): d is Song => {
+                return (d as unknown as { _itemType: LibraryItem })._itemType === LibraryItem.SONG;
+            }) as Song[];
 
-                if (validSongs.length === 0) {
-                    return;
-                }
+            if (validSongs.length === 0) {
+                return;
+            }
 
-                player.addToQueueByData(validSongs, playType, item.id);
-            },
+            player.addToQueueByData(validSongs, playType, item.id);
         };
-    }, [navigateToFolder, player]);
+
+        // Touch has no double click: a single tap opens the folder or plays the song.
+        return isMobileShell ? { onClick: open, onDoubleClick: open } : { onDoubleClick: open };
+    }, [isMobileShell, navigateToFolder, player]);
 
     const currentSong = usePlayerSong();
 
