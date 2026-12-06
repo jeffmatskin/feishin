@@ -812,7 +812,10 @@ const formatFromContentType = (contentType: string): 'jpeg' | 'webp' =>
 // would just delay the network fallback.
 const isLocalCacheEnabled = (): boolean => {
     try {
-        return useSettingsStore.getState().localCache?.enabled === true;
+        // This fork disables the local image cache: thumbnails use raw URLs.
+        // The sync-only sweep never finishes on large libraries, leaving placeholders.
+        void useSettingsStore;
+        return false;
     } catch {
         return false;
     }
