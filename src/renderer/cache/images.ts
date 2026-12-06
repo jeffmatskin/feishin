@@ -158,7 +158,7 @@ const displayTasks = new WeakSet<Promise<ResolverResult>>();
 // timeouts with no intervening HTTP response (a genuinely dead host, not one
 // slow item) before latching offline. Reset on ANY response (even an error
 // status — that still proves the server is reachable).
-const IMAGE_TIMEOUT_LATCH_THRESHOLD = 3;
+const IMAGE_TIMEOUT_LATCH_THRESHOLD = 12;
 let consecutiveImageTimeouts = 0;
 
 // ---------------------------------------------------------------------------
@@ -1546,7 +1546,7 @@ export const resolveThumbnail = async (
             const timeoutId = setTimeout(() => {
                 timedOut = true;
                 fetchController.abort();
-            }, 20_000);
+            }, 90_000);
             // Forward the caller's abort signal too.
             const upstreamAbort = signal ? () => fetchController.abort() : undefined;
             if (signal && upstreamAbort) {

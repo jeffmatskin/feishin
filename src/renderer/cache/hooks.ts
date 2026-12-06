@@ -159,7 +159,7 @@ export const snapshotSwr = async <TData>(args: {
     // queryFn always settles — otherwise an awaiting caller (e.g. the "feeling
     // lucky" button's fetchQuery) is stuck forever. On timeout, fall back to a
     // snapshot if one exists, else null.
-    const COLD_NETWORK_TIMEOUT_MS = 8_000;
+    const COLD_NETWORK_TIMEOUT_MS = 60_000;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let timedOut = false;
     const fallback = (): TData => {
@@ -351,7 +351,7 @@ export const cachedSwr = async <TData>(args: {
     // can hang indefinitely instead of throwing. Force a return after
     // 8s so Suspense ends and the consumer can render the snapshot or
     // an empty state.
-    const COLD_NETWORK_TIMEOUT_MS = 8_000;
+    const COLD_NETWORK_TIMEOUT_MS = 60_000;
     let timedOut = false;
     const timeoutPromise = new Promise<TData>((resolve) => {
         setTimeout(() => {

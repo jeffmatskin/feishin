@@ -390,7 +390,7 @@ export const contract = c.router({
 // library scans / large playlist fetches but bounded enough that the UI and
 // cache layer recover. Applies only to these JSON API/metadata calls — audio
 // stream URLs are plain string URLs handled by the <audio> element, untouched.
-const REQUEST_TIMEOUT_MS = 30_000;
+const REQUEST_TIMEOUT_MS = 90_000;
 
 const axiosClient = axios.create({ timeout: REQUEST_TIMEOUT_MS });
 
