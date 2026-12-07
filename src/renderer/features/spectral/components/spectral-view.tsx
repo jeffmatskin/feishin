@@ -6,7 +6,8 @@ import styles from './spectral-view.module.css';
 
 import {
     getDecomp,
-    getRibbonImage,
+    getRibbonPlotImage,
+    getRibbonRows,
     getSpectrogramImage,
     isSpectralConfigured,
     lookupTrackId,
@@ -52,6 +53,42 @@ const ImageLayer = ({ load, queryKey }: { load: () => Promise<string>; queryKey:
     if (isLoading) return <Spinner container />;
     if (!data) return null;
     return <img alt="" className={styles.imageFill} src={data} />;
+};
+
+const RIBBON_HEIGHT = '20rem';
+
+const RibbonLayer = ({ trackId }: { trackId: number }) => {
+    const settings = useSpectralSettings();
+    const { data: rows } = useQuery({
+        queryFn: () => getRibbonRows(settings),
+        queryKey: ['spectral', 'ribbon-rows', settings.serverUrl],
+        staleTime: Infinity,
+    });
+    const { data: src, isLoading } = useQuery({
+        queryFn: () => getRibbonPlotImage(settings, trackId),
+        queryKey: ['spectral', 'ribbon-plot', settings.serverUrl, trackId],
+        staleTime: Infinity,
+    });
+
+    if (isLoading) return <Spinner container />;
+    if (!src) return null;
+
+    return (
+        <div className={styles.ribbonWrap} style={{ height: RIBBON_HEIGHT }}>
+            <img alt="" className={styles.ribbonImage} src={src} />
+            <div className={styles.rowLabels}>
+                {rows?.rows.map((row) => (
+                    <span
+                        className={row.kind === 'header' ? styles.rowHeader : styles.rowLabel}
+                        key={row.label}
+                        style={{ top: `${row.y * 100}%` }}
+                    >
+                        {row.label}
+                    </span>
+                ))}
+            </div>
+        </div>
+    );
 };
 
 const SpectralViewBody = ({ path }: { path: string }) => {
@@ -183,10 +220,7 @@ const SpectralViewBody = ({ path }: { path: string }) => {
                     )}
                     {layers.ribbon && (
                         <Layer label={LAYER_LABEL.ribbon}>
-                            <ImageLayer
-                                load={() => getRibbonImage(settings, trackId)}
-                                queryKey={['spectral', 'ribbon', settings.serverUrl, trackId]}
-                            />
+                            <RibbonLayer trackId={trackId} />
                         </Layer>
                     )}
                     <div className={styles.playhead} style={{ left: `${fraction * 100}%` }} />

@@ -136,3 +136,13 @@ export const getRibbonImage = (settings: SpectralSettingsState, trackId: number)
 
 export const getSpectrogramImage = (settings: SpectralSettingsState, trackId: number) =>
     requestImage(settings, `${baseUrl(settings)}/api/tracks/${trackId}/spectrogram`);
+
+export interface SpectralRibbonRows {
+    rows: { kind: 'band' | 'combo' | 'header'; label: string; y: number }[];
+}
+
+export const getRibbonPlotImage = (settings: SpectralSettingsState, trackId: number) =>
+    requestImage(settings, `${baseUrl(settings)}/api/tracks/${trackId}/ribbon/plot`);
+
+export const getRibbonRows = (settings: SpectralSettingsState) =>
+    requestJson<SpectralRibbonRows>(settings, `${baseUrl(settings)}/api/ribbon/rows`);
