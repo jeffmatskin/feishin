@@ -1099,10 +1099,20 @@ export const MobileFullscreenPlayer = () => {
                                     border: '1px solid rgb(255 255 255 / 14%)',
                                     borderRadius: '12px',
                                     color: '#fff',
+                                    flexShrink: 0,
                                     margin: '0 16px calc(var(--theme-spacing-lg, 16px) * 2 + env(safe-area-inset-bottom, 0px))',
                                     overflow: 'hidden',
                                 }}
                             >
+                                <div
+                                    style={{
+                                        fontSize: '1.25rem',
+                                        fontWeight: 700,
+                                        padding: '1rem 1rem 0',
+                                    }}
+                                >
+                                    Spectral
+                                </div>
                                 <SpectralPanel />
                             </div>
                         )}
