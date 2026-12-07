@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import styles from './spectral-view.module.css';
 
+import { usePlayer } from '/@/renderer/features/player/context/player-context';
 import {
     getDecomp,
     getRibbonData,
@@ -25,12 +26,17 @@ import {
     useSpectralViewActions,
     useSpectralViewStore,
 } from '/@/renderer/features/spectral/store/spectral-view.store';
-import { usePlayerSong, usePlayerTimestamp } from '/@/renderer/store';
+import { usePlayerSong, usePlayerStatus, usePlayerTimestamp } from '/@/renderer/store';
 import { Spinner } from '/@/shared/components/spinner/spinner';
 import { Text } from '/@/shared/components/text/text';
+import { PlayerStatus } from '/@/shared/types/types';
 
 const FOLLOW_PAUSE_MS = 4000;
 const PLAYHEAD_VIEW_FRACTION = 0.35;
+const SEEK_THROTTLE_MS = 300;
+const EDGE_ZONE = 0.12;
+const EDGE_SPEED_PX = 14;
+const MAX_EXTRAPOLATE_S = 0.75;
 
 const LAYER_LABEL: Record<SpectralLayer, string> = {
     bands: 'Bands',
@@ -113,6 +119,12 @@ const SpectralViewBody = ({ path }: { path: string }) => {
     const { setZoom, toggleLayer } = useSpectralViewActions();
     const scroller = useRef<HTMLDivElement>(null);
     const lastInteract = useRef(0);
+    const playheadRef = useRef<HTMLDivElement>(null);
+    const status = usePlayerStatus();
+    const playing = status === PlayerStatus.PLAYING;
+    const { mediaSeekToTimestamp } = usePlayer();
+    const base = useRef({ at: 0, t: 0 });
+    const drag = useRef({ active: false, clientX: 0, lastSeek: 0 });
 
     const { data: trackId, isLoading } = useQuery({
         queryFn: () => lookupTrackId(settings, path),
@@ -131,17 +143,78 @@ const SpectralViewBody = ({ path }: { path: string }) => {
         : decomp
           ? decomp.n_frames * decomp.hop_sec
           : 0;
-    const fraction = duration > 0 ? Math.min(1, timestamp / duration) : 0;
 
     useEffect(() => {
+        base.current = { at: performance.now(), t: timestamp };
+    }, [timestamp]);
+
+    // Per-frame loop: the player only reports its position every ~0.5 s, so interpolate between
+    // reports for a smooth playhead, and drive follow-scrolling from the same value.
+    useEffect(() => {
+        let raf = 0;
+        const timeAtPointer = (el: HTMLDivElement) => {
+            const rect = el.getBoundingClientRect();
+            const x = drag.current.clientX - rect.left + el.scrollLeft;
+            return Math.min(1, Math.max(0, x / el.scrollWidth)) * duration;
+        };
+        const tick = () => {
+            const el = scroller.current;
+            const head = playheadRef.current;
+            if (el && head && duration > 0) {
+                const now = performance.now();
+                let seconds: number;
+                if (drag.current.active) {
+                    const rect = el.getBoundingClientRect();
+                    const rel = (drag.current.clientX - rect.left) / rect.width;
+                    if (rel < EDGE_ZONE) el.scrollLeft -= EDGE_SPEED_PX;
+                    else if (rel > 1 - EDGE_ZONE) el.scrollLeft += EDGE_SPEED_PX;
+                    seconds = timeAtPointer(el);
+                    if (now - drag.current.lastSeek > SEEK_THROTTLE_MS) {
+                        drag.current.lastSeek = now;
+                        mediaSeekToTimestamp(seconds);
+                    }
+                } else {
+                    const { at, t: t0 } = base.current;
+                    seconds = t0 + (playing ? Math.min(MAX_EXTRAPOLATE_S, (now - at) / 1000) : 0);
+                }
+                const frac = Math.min(1, Math.max(0, seconds / duration));
+                head.style.left = `${frac * 100}%`;
+                if (
+                    !drag.current.active &&
+                    zoom > 1 &&
+                    Date.now() - lastInteract.current >= FOLLOW_PAUSE_MS
+                ) {
+                    el.scrollLeft = frac * el.scrollWidth - el.clientWidth * PLAYHEAD_VIEW_FRACTION;
+                }
+            }
+            raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(raf);
+    }, [duration, mediaSeekToTimestamp, playing, zoom]);
+
+    const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { active: true, clientX: e.clientX, lastSeek: 0 };
+    };
+    const moveDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (drag.current.active) drag.current.clientX = e.clientX;
+    };
+    const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
         const el = scroller.current;
-        if (!el || zoom <= 1) return;
-        if (Date.now() - lastInteract.current < FOLLOW_PAUSE_MS) return;
-        el.scrollTo({
-            behavior: 'smooth',
-            left: fraction * el.scrollWidth - el.clientWidth * PLAYHEAD_VIEW_FRACTION,
-        });
-    }, [fraction, zoom]);
+        if (!drag.current.active || !el || duration <= 0) {
+            drag.current.active = false;
+            return;
+        }
+        drag.current.clientX = e.clientX;
+        const rect = el.getBoundingClientRect();
+        const x = e.clientX - rect.left + el.scrollLeft;
+        const seconds = Math.min(1, Math.max(0, x / el.scrollWidth)) * duration;
+        drag.current.active = false;
+        base.current = { at: performance.now(), t: seconds };
+        lastInteract.current = 0;
+        mediaSeekToTimestamp(seconds);
+    };
 
     // Re-centre on the playhead right after a zoom change.
     useEffect(() => {
@@ -151,9 +224,6 @@ const SpectralViewBody = ({ path }: { path: string }) => {
     if (isLoading) return <Spinner container />;
     if (!trackId) return <Text isMuted>{t('spectral.notFound')}</Text>;
 
-    const markInteract = () => {
-        lastInteract.current = Date.now();
-    };
     const zoomIdx = SPECTRAL_ZOOMS.indexOf(zoom);
     const hasDecomp = Boolean(decomp && decomp.n_frames >= 2);
 
@@ -193,9 +263,10 @@ const SpectralViewBody = ({ path }: { path: string }) => {
             </div>
             <div
                 className={styles.scroller}
-                onPointerDown={markInteract}
-                onTouchMove={markInteract}
-                onWheel={markInteract}
+                onPointerCancel={endDrag}
+                onPointerDown={startDrag}
+                onPointerMove={moveDrag}
+                onPointerUp={endDrag}
                 ref={scroller}
             >
                 <div className={styles.inner} style={{ width: `${zoom * 100}%` }}>
@@ -240,7 +311,7 @@ const SpectralViewBody = ({ path }: { path: string }) => {
                             <RibbonLayer trackId={trackId} />
                         </Layer>
                     )}
-                    <div className={styles.playhead} style={{ left: `${fraction * 100}%` }} />
+                    <div className={styles.playhead} ref={playheadRef} />
                 </div>
             </div>
         </div>

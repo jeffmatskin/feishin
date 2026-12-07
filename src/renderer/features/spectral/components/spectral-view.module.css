@@ -51,7 +51,8 @@
     min-height: 14rem;
     overflow-x: auto;
     overflow-y: auto;
-    touch-action: pan-x pan-y;
+    touch-action: pan-y;
+    user-select: none;
     background: rgb(0 0 0 / 35%);
     border-radius: var(--theme-radius-sm);
 }
