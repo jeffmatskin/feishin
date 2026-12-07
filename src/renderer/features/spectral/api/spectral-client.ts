@@ -137,12 +137,15 @@ export const getRibbonImage = (settings: SpectralSettingsState, trackId: number)
 export const getSpectrogramImage = (settings: SpectralSettingsState, trackId: number) =>
     requestImage(settings, `${baseUrl(settings)}/api/tracks/${trackId}/spectrogram`);
 
-export interface SpectralRibbonRows {
-    rows: { kind: 'band' | 'combo' | 'header'; label: string; y: number }[];
+export interface SpectralRibbonData {
+    n: number;
+    rows: { kind: 'band' | 'combo'; label: string; rgb: string }[];
+    sec_per_px: number;
+    track_id: number;
 }
 
-export const getRibbonPlotImage = (settings: SpectralSettingsState, trackId: number) =>
-    requestImage(settings, `${baseUrl(settings)}/api/tracks/${trackId}/ribbon/plot`);
-
-export const getRibbonRows = (settings: SpectralSettingsState) =>
-    requestJson<SpectralRibbonRows>(settings, `${baseUrl(settings)}/api/ribbon/rows`);
+export const getRibbonData = (settings: SpectralSettingsState, trackId: number) =>
+    requestJson<SpectralRibbonData>(
+        settings,
+        `${baseUrl(settings)}/api/tracks/${trackId}/ribbon/data`,
+    );

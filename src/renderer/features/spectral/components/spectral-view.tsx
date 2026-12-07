@@ -6,8 +6,7 @@ import styles from './spectral-view.module.css';
 
 import {
     getDecomp,
-    getRibbonPlotImage,
-    getRibbonRows,
+    getRibbonData,
     getSpectrogramImage,
     isSpectralConfigured,
     lookupTrackId,
@@ -55,38 +54,51 @@ const ImageLayer = ({ load, queryKey }: { load: () => Promise<string>; queryKey:
     return <img alt="" className={styles.imageFill} src={data} />;
 };
 
-const RIBBON_HEIGHT = '20rem';
+// One colour per second, drawn 1 px tall and stretched by CSS so it stays crisp at any zoom.
+const RibbonRow = ({ n, rgb }: { n: number; rgb: string }) => {
+    const ref = useRef<HTMLCanvasElement>(null);
+
+    useEffect(() => {
+        const canvas = ref.current;
+        const ctx = canvas?.getContext('2d');
+        if (!canvas || !ctx) return;
+        const bin = atob(rgb);
+        const img = ctx.createImageData(n, 1);
+        for (let i = 0; i < n; i++) {
+            img.data[i * 4] = bin.charCodeAt(i * 3);
+            img.data[i * 4 + 1] = bin.charCodeAt(i * 3 + 1);
+            img.data[i * 4 + 2] = bin.charCodeAt(i * 3 + 2);
+            img.data[i * 4 + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+    }, [n, rgb]);
+
+    return <canvas className={styles.ribbonCanvas} height={1} ref={ref} width={n} />;
+};
 
 const RibbonLayer = ({ trackId }: { trackId: number }) => {
     const settings = useSpectralSettings();
-    const { data: rows } = useQuery({
-        queryFn: () => getRibbonRows(settings),
-        queryKey: ['spectral', 'ribbon-rows', settings.serverUrl],
-        staleTime: Infinity,
-    });
-    const { data: src, isLoading } = useQuery({
-        queryFn: () => getRibbonPlotImage(settings, trackId),
-        queryKey: ['spectral', 'ribbon-plot', settings.serverUrl, trackId],
+    const { data, isLoading } = useQuery({
+        queryFn: () => getRibbonData(settings, trackId),
+        queryKey: ['spectral', 'ribbon-data', settings.serverUrl, trackId],
         staleTime: Infinity,
     });
 
     if (isLoading) return <Spinner container />;
-    if (!src) return null;
+    if (!data) return null;
 
     return (
-        <div className={styles.ribbonWrap} style={{ height: RIBBON_HEIGHT }}>
-            <img alt="" className={styles.ribbonImage} src={src} />
-            <div className={styles.rowLabels}>
-                {rows?.rows.map((row) => (
-                    <span
-                        className={row.kind === 'header' ? styles.rowHeader : styles.rowLabel}
-                        key={row.label}
-                        style={{ top: `${row.y * 100}%` }}
-                    >
-                        {row.label}
-                    </span>
-                ))}
-            </div>
+        <div className={styles.ribbonRows}>
+            {data.rows.map((row, i) => (
+                <div
+                    className={styles.ribbonRow}
+                    key={row.label}
+                    style={i === 14 ? { marginTop: '0.4rem' } : undefined}
+                >
+                    <span className={styles.ribbonLabel}>{row.label}</span>
+                    <RibbonRow n={data.n} rgb={row.rgb} />
+                </div>
+            ))}
         </div>
     );
 };
