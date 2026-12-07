@@ -25,7 +25,7 @@ const PITCH_COLOURS = [
     '#a9d4f2', // B pale blue
 ];
 
-const BAND_COLOURS = [
+export const BAND_COLOURS = [
     '#7a1f1f',
     '#b3401f',
     '#d9801f',
@@ -52,7 +52,7 @@ const toPath = (values: number[], min: number, max: number) => {
         .join(' ');
 };
 
-const LineChart = ({ colours, series }: { colours: string[]; series: number[][] }) => {
+export const LineChart = ({ colours, series }: { colours: string[]; series: number[][] }) => {
     const flat = series.flat();
     const max = Math.max(...flat);
     const min = Math.max(Math.min(...flat), max - 80);
@@ -73,7 +73,7 @@ const LineChart = ({ colours, series }: { colours: string[]; series: number[][] 
     );
 };
 
-const ChromaStrip = ({ decomp }: { decomp: SpectralDecomp }) => {
+export const ChromaStrip = ({ decomp }: { decomp: SpectralDecomp }) => {
     const n = decomp.n_frames;
     const w = W / n;
 

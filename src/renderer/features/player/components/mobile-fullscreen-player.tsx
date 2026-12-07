@@ -43,6 +43,8 @@ import { ComponentErrorBoundary } from '/@/renderer/features/shared/components/c
 import { useSetFavorite } from '/@/renderer/features/shared/hooks/use-set-favorite';
 import { useSetRating } from '/@/renderer/features/shared/hooks/use-set-rating';
 import { SpectralPanel } from '/@/renderer/features/spectral/components/spectral-panel';
+import { SpectralView } from '/@/renderer/features/spectral/components/spectral-view';
+import { useSpectralViewActive } from '/@/renderer/features/spectral/store/spectral-view.store';
 import { useFastAverageColor } from '/@/renderer/hooks';
 import {
     useCurrentServer,
@@ -904,6 +906,7 @@ export const MobileFullscreenPlayer = () => {
         [currentSong, setRating],
     );
 
+    const spectralViewActive = useSpectralViewActive();
     const isPlayerState = activeTab !== 'queue' && activeTab !== 'lyrics';
     const isQueueState = activeTab === 'queue';
     const isLyricsState = activeTab === 'lyrics';
@@ -982,24 +985,30 @@ export const MobileFullscreenPlayer = () => {
                      * too, which crams them into a 400px-tall window.
                      */}
                     <div className={styles.playerFaceBody}>
-                        <MobileFullscreenPlayerAlbumArt />
+                        {spectralViewActive ? <SpectralView /> : <MobileFullscreenPlayerAlbumArt />}
                         <div className={styles.playerFaceControlStack}>
-                            <MobileFullscreenPlayerMetadata
-                                currentSong={displaySong ?? undefined}
-                                onToggleFavorite={handleToggleFavorite}
-                                onUpdateRating={handleUpdateRating}
-                                radioArtist={
-                                    isRadioActive ? (radioMetadata?.artist ?? undefined) : undefined
-                                }
-                                radioStationName={
-                                    isRadioActive ? (stationName ?? undefined) : undefined
-                                }
-                                radioTitle={
-                                    isRadioActive ? (radioMetadata?.title ?? undefined) : undefined
-                                }
-                                showFavorite={showFavorites}
-                                showRating={showRating}
-                            />
+                            {!spectralViewActive && (
+                                <MobileFullscreenPlayerMetadata
+                                    currentSong={displaySong ?? undefined}
+                                    onToggleFavorite={handleToggleFavorite}
+                                    onUpdateRating={handleUpdateRating}
+                                    radioArtist={
+                                        isRadioActive
+                                            ? (radioMetadata?.artist ?? undefined)
+                                            : undefined
+                                    }
+                                    radioStationName={
+                                        isRadioActive ? (stationName ?? undefined) : undefined
+                                    }
+                                    radioTitle={
+                                        isRadioActive
+                                            ? (radioMetadata?.title ?? undefined)
+                                            : undefined
+                                    }
+                                    showFavorite={showFavorites}
+                                    showRating={showRating}
+                                />
+                            )}
                             <MobileFullscreenPlayerProgress
                                 currentSong={displaySong ?? undefined}
                             />
@@ -1024,7 +1033,7 @@ export const MobileFullscreenPlayer = () => {
                  * immersive view; this is the inline preview that
                  * matches Spotify's scrollable card stack.
                  */}
-                {isSongDefined && deferredCardsReady && (
+                {isSongDefined && deferredCardsReady && !spectralViewActive && (
                     <>
                         {!isRadioActive && (
                             <MobileFullscreenArtistCard

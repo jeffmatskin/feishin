@@ -28,7 +28,7 @@ import { TextInput } from '/@/shared/components/text-input/text-input';
 import { TextTitle } from '/@/shared/components/text-title/text-title';
 import { Text } from '/@/shared/components/text/text';
 
-const SpectralSettingsForm = () => {
+export const SpectralSettingsForm = () => {
     const { t } = useTranslation();
     const settings = useSpectralSettings();
     const { setSpectralSettings } = useSpectralSettingsActions();
