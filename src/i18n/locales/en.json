@@ -2429,6 +2429,12 @@
         "notFound": "No spectral analysis found for this track.",
         "loadError": "Could not reach the stage5 server.",
         "ribbon": "Timbre ribbon",
-        "spectrogram": "Spectrogram"
+        "spectrogram": "Spectrogram",
+        "decompBands": "Band energy",
+        "decompHarmPerc": "Harmonic / percussive",
+        "decompChroma": "Pitch colour over time",
+        "decompHarmonic": "Harmonic",
+        "decompPercussive": "Percussive",
+        "decompPending": "Not analysed yet - the decomposition job has not reached this track."
     }
 }

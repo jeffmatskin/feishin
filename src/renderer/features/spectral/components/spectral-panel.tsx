@@ -12,6 +12,7 @@ import {
     isSpectralConfigured,
     lookupTrackId,
 } from '/@/renderer/features/spectral/api/spectral-client';
+import { SpectralDecompSection } from '/@/renderer/features/spectral/components/spectral-decomp';
 import {
     useSpectralSettings,
     useSpectralSettingsActions,
@@ -129,6 +130,7 @@ const SpectralContent = ({ trackId }: { trackId: number }) => {
                 </Text>
             </Stack>
             <SpectralTags tags={track.tags} />
+            <SpectralDecompSection trackId={trackId} />
             <Stack gap="xs">
                 <Text size="sm">{t('spectral.ribbon')}</Text>
                 <SpectralImage

@@ -58,6 +58,20 @@ const toLibraryRelativePath = (path: string) =>
 // goes through the native HTTP stack instead and isn't subject to CORS.
 const isNative = () => Capacitor.isNativePlatform();
 
+export interface SpectralDecomp {
+    band_labels: string[];
+    bands_db: number[][];
+    centroid_hz: number[];
+    chroma: number[][];
+    dominant_pc: number[];
+    flatness: number[];
+    harmonic_db: number[];
+    hop_sec: number;
+    n_frames: number;
+    percussive_db: number[];
+    track_id: number;
+}
+
 export async function getTrackDetail(
     settings: SpectralSettingsState,
     trackId: number,
@@ -113,6 +127,9 @@ async function requestJson<T>(settings: SpectralSettingsState, url: string): Pro
     if (!res.ok) throw new Error(`stage5 request failed: ${res.status}`);
     return res.json();
 }
+
+export const getDecomp = (settings: SpectralSettingsState, trackId: number) =>
+    requestJson<SpectralDecomp>(settings, `${baseUrl(settings)}/api/tracks/${trackId}/decomp`);
 
 export const getRibbonImage = (settings: SpectralSettingsState, trackId: number) =>
     requestImage(settings, `${baseUrl(settings)}/api/tracks/${trackId}/ribbon`);
