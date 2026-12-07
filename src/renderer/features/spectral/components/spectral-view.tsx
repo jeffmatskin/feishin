@@ -36,7 +36,10 @@ const PLAYHEAD_VIEW_FRACTION = 0.35;
 const SEEK_THROTTLE_MS = 300;
 const EDGE_ZONE = 0.12;
 const EDGE_SPEED_PX = 14;
-const MAX_EXTRAPOLATE_S = 0.75;
+const SEEK_HOLD_MS = 900;
+const BAND_BEFORE_S = 0.6;
+const BAND_AFTER_S = 1.1;
+const SNAP_S = 2;
 
 const LAYER_LABEL: Record<SpectralLayer, string> = {
     bands: 'Bands',
@@ -123,7 +126,8 @@ const SpectralViewBody = ({ path }: { path: string }) => {
     const status = usePlayerStatus();
     const playing = status === PlayerStatus.PLAYING;
     const { mediaSeekToTimestamp } = usePlayer();
-    const base = useRef({ at: 0, t: 0 });
+    // The store only holds whole seconds, so run a free clock and clamp it to the reported second.
+    const clock = useRef({ disp: 0, holdUntil: 0, last: 0, reported: 0 });
     const drag = useRef({ active: false, clientX: 0, lastSeek: 0 });
 
     const { data: trackId, isLoading } = useQuery({
@@ -145,7 +149,7 @@ const SpectralViewBody = ({ path }: { path: string }) => {
           : 0;
 
     useEffect(() => {
-        base.current = { at: performance.now(), t: timestamp };
+        clock.current.reported = timestamp;
     }, [timestamp]);
 
     // Per-frame loop: the player only reports its position every ~0.5 s, so interpolate between
@@ -169,23 +173,44 @@ const SpectralViewBody = ({ path }: { path: string }) => {
                     if (rel < EDGE_ZONE) el.scrollLeft -= EDGE_SPEED_PX;
                     else if (rel > 1 - EDGE_ZONE) el.scrollLeft += EDGE_SPEED_PX;
                     seconds = timeAtPointer(el);
+                    clock.current.disp = seconds;
+                    clock.current.holdUntil = now + SEEK_HOLD_MS;
                     if (now - drag.current.lastSeek > SEEK_THROTTLE_MS) {
                         drag.current.lastSeek = now;
                         mediaSeekToTimestamp(seconds);
                     }
                 } else {
-                    const { at, t: t0 } = base.current;
-                    seconds = t0 + (playing ? Math.min(MAX_EXTRAPOLATE_S, (now - at) / 1000) : 0);
+                    const c = clock.current;
+                    const dt = c.last ? Math.min(0.25, (now - c.last) / 1000) : 0;
+                    if (playing) c.disp += dt;
+                    if (now >= c.holdUntil) {
+                        if (!playing || Math.abs(c.disp - c.reported) > SNAP_S) {
+                            c.disp = c.reported;
+                        } else {
+                            c.disp = Math.min(
+                                c.reported + BAND_AFTER_S,
+                                Math.max(c.reported - BAND_BEFORE_S, c.disp),
+                            );
+                        }
+                    }
+                    seconds = c.disp;
                 }
+                clock.current.last = now;
                 const frac = Math.min(1, Math.max(0, seconds / duration));
-                head.style.left = `${frac * 100}%`;
+                let headX = frac * el.scrollWidth;
                 if (
                     !drag.current.active &&
                     zoom > 1 &&
                     Date.now() - lastInteract.current >= FOLLOW_PAUSE_MS
                 ) {
-                    el.scrollLeft = frac * el.scrollWidth - el.clientWidth * PLAYHEAD_VIEW_FRACTION;
+                    const wanted = headX - el.clientWidth * PLAYHEAD_VIEW_FRACTION;
+                    el.scrollLeft = wanted;
+                    // Pin the line to a fixed screen spot while the content scrolls underneath.
+                    if (Math.abs(el.scrollLeft - wanted) < 1.5) {
+                        headX = el.scrollLeft + el.clientWidth * PLAYHEAD_VIEW_FRACTION;
+                    }
                 }
+                head.style.left = `${headX}px`;
             }
             raf = requestAnimationFrame(tick);
         };
@@ -211,7 +236,8 @@ const SpectralViewBody = ({ path }: { path: string }) => {
         const x = e.clientX - rect.left + el.scrollLeft;
         const seconds = Math.min(1, Math.max(0, x / el.scrollWidth)) * duration;
         drag.current.active = false;
-        base.current = { at: performance.now(), t: seconds };
+        clock.current.disp = seconds;
+        clock.current.holdUntil = performance.now() + SEEK_HOLD_MS;
         lastInteract.current = 0;
         mediaSeekToTimestamp(seconds);
     };
