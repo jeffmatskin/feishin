@@ -7,7 +7,7 @@ import styles from './spectral-view.module.css';
 import {
     getDecomp,
     getRibbonData,
-    getSpectrogramImage,
+    getSpectrogramFullImage,
     isSpectralConfigured,
     lookupTrackId,
 } from '/@/renderer/features/spectral/api/spectral-client';
@@ -225,8 +225,13 @@ const SpectralViewBody = ({ path }: { path: string }) => {
                     {layers.spectrogram && (
                         <Layer label={LAYER_LABEL.spectrogram}>
                             <ImageLayer
-                                load={() => getSpectrogramImage(settings, trackId)}
-                                queryKey={['spectral', 'spectrogram', settings.serverUrl, trackId]}
+                                load={() => getSpectrogramFullImage(settings, trackId)}
+                                queryKey={[
+                                    'spectral',
+                                    'spectrogram-full',
+                                    settings.serverUrl,
+                                    trackId,
+                                ]}
                             />
                         </Layer>
                     )}

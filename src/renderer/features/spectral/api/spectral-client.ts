@@ -137,6 +137,9 @@ export const getRibbonImage = (settings: SpectralSettingsState, trackId: number)
 export const getSpectrogramImage = (settings: SpectralSettingsState, trackId: number) =>
     requestImage(settings, `${baseUrl(settings)}/api/tracks/${trackId}/spectrogram`);
 
+export const getSpectrogramFullImage = (settings: SpectralSettingsState, trackId: number) =>
+    requestImage(settings, `${baseUrl(settings)}/api/tracks/${trackId}/spectrogram/full`);
+
 export interface SpectralRibbonData {
     n: number;
     rows: { kind: 'band' | 'combo'; label: string; rgb: string }[];
